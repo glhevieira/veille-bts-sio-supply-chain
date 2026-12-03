@@ -44,6 +44,7 @@ def pick_model() -> str:
 
 
 model = pick_model()
+print(f"Modèle Groq sélectionné : {model}")
 
 prompt = (
     "Tu es un assistant de veille technologique pour un étudiant en BTS SIO option SLAM. "
@@ -74,10 +75,19 @@ req = urllib.request.Request(
 try:
     with urllib.request.urlopen(req, timeout=30) as resp:
         data = json.loads(resp.read().decode("utf-8"))
-        resume = data["choices"][0]["message"]["content"]
+        choice = (data.get("choices") or [{}])[0]
+        message = choice.get("message") or {}
+        resume = (message.get("content") or "").strip()
 except urllib.error.HTTPError as e:
     body = e.read().decode("utf-8", errors="replace")
     raise RuntimeError(f"Erreur HTTP {e.code} sur {url} (modèle {model}) : {body}") from e
+
+if not resume:
+    resume = (
+        "# Résumé de la veille\n\n"
+        f"La réponse du modèle `{model}` est arrivée vide cette semaine. "
+        "Consulte directement `digest-hebdo.md` pour lire les articles collectés."
+    )
 
 with open("resume-hebdo.md", "w", encoding="utf-8") as out:
     out.write(resume + "\n")

@@ -1,4 +1,4 @@
-import json
+ import json
 import os
 import urllib.error
 import urllib.request
@@ -12,6 +12,38 @@ if "Aucune nouvelle correspondance" in contenu or not api_key:
     with open("resume-hebdo.md", "w", encoding="utf-8") as out:
         out.write("# Résumé de la veille\n\nAucun nouvel article à résumer cette semaine.\n")
     raise SystemExit(0)
+
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json",
+    "User-Agent": "VeilleBTSSIO/1.0",
+}
+
+
+def pick_model() -> str:
+    req_models = urllib.request.Request(
+        "https://api.groq.com/openai/v1/models",
+        headers={"Authorization": f"Bearer {api_key}", "User-Agent": "VeilleBTSSIO/1.0"},
+    )
+    with urllib.request.urlopen(req_models, timeout=20) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    ids = [m.get("id", "") for m in data.get("data", []) if m.get("id")]
+    for preferred in (
+        "llama-3.3-70b-versatile",
+        "llama-3.1-8b-instant",
+        "gemma2-9b-it",
+        "mixtral-8x7b-32768",
+    ):
+        if preferred in ids:
+            return preferred
+    for mid in ids:
+        low = mid.lower()
+        if "whisper" not in low and "guard" not in low and "embed" not in low:
+            return mid
+    raise RuntimeError(f"Aucun modèle texte trouvé parmi : {ids}")
+
+
+model = pick_model()
 
 prompt = (
     "Tu es un assistant de veille technologique pour un étudiant en BTS SIO option SLAM. "
@@ -27,7 +59,7 @@ prompt = (
 )
 
 payload = {
-    "model": "llama-3.3-70b-versatile",
+    "model": model,
     "messages": [{"role": "user", "content": prompt}],
     "temperature": 0.3,
 }
@@ -36,11 +68,7 @@ url = "https://api.groq.com/openai/v1/chat/completions"
 req = urllib.request.Request(
     url,
     data=json.dumps(payload).encode("utf-8"),
-    headers={
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json",
-        "User-Agent": "VeilleBTSSIO/1.0",
-    },
+    headers=headers,
 )
 
 try:
@@ -49,7 +77,7 @@ try:
         resume = data["choices"][0]["message"]["content"]
 except urllib.error.HTTPError as e:
     body = e.read().decode("utf-8", errors="replace")
-    raise RuntimeError(f"Erreur HTTP {e.code} sur {url} : {body}") from e
+    raise RuntimeError(f"Erreur HTTP {e.code} sur {url} (modèle {model}) : {body}") from e
 
 with open("resume-hebdo.md", "w", encoding="utf-8") as out:
     out.write(resume + "\n")

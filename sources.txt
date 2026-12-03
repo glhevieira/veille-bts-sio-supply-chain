@@ -1,1 +1,4 @@
-
+https://www.cert.ssi.gouv.fr/feed/
+https://github.blog/security/supply-chain-security/feed/
+https://snyk.io/blog/feed/
+https://socket.dev/blog/feed/

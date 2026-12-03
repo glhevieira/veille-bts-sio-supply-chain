@@ -1,6 +1,7 @@
-import os
-import urllib.request
 import json
+import os
+import urllib.error
+import urllib.request
 
 api_key = os.environ.get("GROQ_API_KEY", "").strip()
 
@@ -28,22 +29,27 @@ prompt = (
 payload = {
     "model": "llama-3.3-70b-versatile",
     "messages": [{"role": "user", "content": prompt}],
-    "temperature": 0.3
+    "temperature": 0.3,
 }
 
+url = "https://api.groq.com/openai/v1/chat/completions"
 req = urllib.request.Request(
-    "https://api.groq.com/openai/v1/chat/completions",
+    url,
     data=json.dumps(payload).encode("utf-8"),
     headers={
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
-        "User-Agent": "VeilleBTSSIO/1.0"
-    }
+        "User-Agent": "VeilleBTSSIO/1.0",
+    },
 )
 
-with urllib.request.urlopen(req) as resp:
-    data = json.loads(resp.read().decode("utf-8"))
-    resume = data["choices"][0]["message"]["content"]
+try:
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+        resume = data["choices"][0]["message"]["content"]
+except urllib.error.HTTPError as e:
+    body = e.read().decode("utf-8", errors="replace")
+    raise RuntimeError(f"Erreur HTTP {e.code} sur {url} : {body}") from e
 
 with open("resume-hebdo.md", "w", encoding="utf-8") as out:
     out.write(resume + "\n")

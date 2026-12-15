@@ -75,4 +75,36 @@ else:
         }
         req = urllib.request.Request(
             url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers=headers,
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                choice = (data.get("choices") or [{}])[0]
+                message = choice.get("message") or {}
+                candidate_text = (message.get("content") or "").strip()
+                if candidate_text:
+                    resume = candidate_text
+                    print(f"Succès avec le modèle : {model}")
+                    break
+        except urllib.error.HTTPError as e:
+            last_error = f"HTTP {e.code} ({model}) : {e.read().decode('utf-8', errors='replace')}"
+            print(f"Modèle ignoré -> {last_error}")
+            continue
 
+    if not resume:
+        raise RuntimeError(f"Aucun modèle Groq n'a pu générer le résumé. Dernière erreur : {last_error}")
+
+nouveau_resume_bloc = f"# Résumé de la veille — {date_str}\n\n{resume}"
+
+ancien_resume = ""
+if os.path.exists("resume-hebdo.md"):
+    with open("resume-hebdo.md", "r", encoding="utf-8") as old:
+        ancien_resume = old.read().strip()
+
+with open("resume-hebdo.md", "w", encoding="utf-8") as out:
+    if ancien_resume and "Aucun nouvel article à résumer" not in ancien_resume:
+        out.write(f"{nouveau_resume_bloc}\n\n---\n\n{ancien_resume}\n")
+    else:
+        out.write(nouveau_resume_bloc + "\n")

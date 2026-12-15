@@ -89,5 +89,18 @@ if not resume:
         "Consulte directement `digest-hebdo.md` pour lire les articles collectés."
     )
 
+import datetime
+
+date_str = datetime.date.today().isoformat()
+ancien_resume = ""
+if os.path.exists("resume-hebdo.md"):
+    with open("resume-hebdo.md", "r", encoding="utf-8") as old:
+        ancien_resume = old.read().strip()
+
+nouveau_bloc = f"# Veille du {date_str}\n\n{resume}\n"
+
 with open("resume-hebdo.md", "w", encoding="utf-8") as out:
-    out.write(resume + "\n")
+    if ancien_resume and "Aucun nouvel article" not in ancien_resume:
+        out.write(f"{nouveau_bloc}\n---\n\n{ancien_resume}\n")
+    else:
+        out.write(nouveau_bloc)

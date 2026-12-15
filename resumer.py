@@ -9,9 +9,7 @@ api_key = os.environ.get("GROQ_API_KEY", "").strip()
 with open("digest-hebdo.md", "r", encoding="utf-8") as f:
     contenu_complet = f.read()
 
-# On ne résume que la section la plus récente (avant le premier séparateur ---)
 premier_bloc = contenu_complet.split("\n---\n", 1)[0].strip()
-
 date_str = datetime.date.today().isoformat()
 
 if "Aucune nouvelle correspondance" in premier_bloc or not api_key:
@@ -23,7 +21,7 @@ else:
         "User-Agent": "VeilleBTSSIO/1.0",
     }
 
-    def pick_model() -> str:
+    def get_candidate_models() -> list[str]:
         req_models = urllib.request.Request(
             "https://api.groq.com/openai/v1/models",
             headers={"Authorization": f"Bearer {api_key}", "User-Agent": "VeilleBTSSIO/1.0"},
@@ -31,22 +29,24 @@ else:
         with urllib.request.urlopen(req_models, timeout=20) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         ids = [m.get("id", "") for m in data.get("data", []) if m.get("id")]
-        for preferred in (
+
+        excluded = ("whisper", "guard", "embed", "orpheus", "tts", "compound", "safeguard")
+        text_ids = [mid for mid in ids if not any(bad in mid.lower() for bad in excluded)]
+
+        preferred = [
             "llama-3.3-70b-versatile",
             "llama-3.1-8b-instant",
+            "openai/gpt-oss-120b",
+            "openai/gpt-oss-20b",
+            "qwen/qwen3-32b",
             "gemma2-9b-it",
             "mixtral-8x7b-32768",
-        ):
-            if preferred in ids:
-                return preferred
-        for mid in ids:
-            low = mid.lower()
-            if "whisper" not in low and "guard" not in low and "embed" not in low:
-                return mid
-        raise RuntimeError(f"Aucun modèle texte trouvé parmi : {ids}")
-
-    model = pick_model()
-    print(f"Modèle Groq sélectionné : {model}")
+        ]
+        ordered = [m for m in preferred if m in text_ids]
+        ordered.extend([m for m in text_ids if m not in ordered])
+        if not ordered:
+            raise RuntimeError(f"Aucun modèle texte disponible parmi : {ids}")
+        return ordered
 
     prompt = (
         "Tu es un assistant de veille technologique pour un étudiant en BTS SIO option SLAM. "
@@ -62,44 +62,17 @@ else:
         f"Articles collectés :\n{premier_bloc}"
     )
 
-    payload = {
-        "model": model,
-        "messages": [{"role": "user", "content": prompt}],
-        "temperature": 0.3,
-    }
-
     url = "https://api.groq.com/openai/v1/chat/completions"
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers=headers,
-    )
+    resume = ""
+    last_error = ""
 
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            choice = (data.get("choices") or [{}])[0]
-            message = choice.get("message") or {}
-            resume = (message.get("content") or "").strip()
-    except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"Erreur HTTP {e.code} sur {url} (modèle {model}) : {body}") from e
+    for model in get_candidate_models():
+        print(f"Essai du modèle Groq : {model}")
+        payload = {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.3,
+        }
+        req = urllib.request.Request(
+            url,
 
-    if not resume:
-        resume = (
-            f"La réponse du modèle `{model}` est arrivée vide cette semaine. "
-            "Consulte directement `digest-hebdo.md`."
-        )
-
-nouveau_resume_bloc = f"# Résumé de la veille — {date_str}\n\n{resume}"
-
-ancien_resume = ""
-if os.path.exists("resume-hebdo.md"):
-    with open("resume-hebdo.md", "r", encoding="utf-8") as old:
-        ancien_resume = old.read().strip()
-
-with open("resume-hebdo.md", "w", encoding="utf-8") as out:
-    if ancien_resume and "Aucun nouvel article à résumer" not in ancien_resume:
-        out.write(f"{nouveau_resume_bloc}\n\n---\n\n{ancien_resume}\n")
-    else:
-        out.write(nouveau_resume_bloc + "\n")

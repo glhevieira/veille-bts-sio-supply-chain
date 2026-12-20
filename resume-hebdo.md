@@ -1,3 +1,46 @@
+# Résumé de la veille — 2026-12-20
+
+**Synthèse de la semaine (4‑5 lignes)**  
+Cette semaine a été marquée par une avalanche de correctifs critiques (Node.js 26, PHP, VMware, Barracuda, SonicWall) et par la mise en lumière d’un nouveau vecteur d’attaque de la chaîne d’approvisionnement via des agents d’IA. Les alertes de la CISA et les publications de vulnérabilités à haut CVSS rappellent l’urgence d’intégrer la gestion des dépendances et la visibilité (SBOM, monitoring) dans les processus de développement. Pour les étudiants SLAM, c’est le moment de consolider les bonnes pratiques de sécurisation du code tiers et de préparer la conformité au **Cyber Resilience Act (CRA)**, qui impose la traçabilité et la résilience des composants logiciels.
+
+---
+
+### [MENACE SUPPLY CHAIN] – [AI Agents at Fortune 500 Firms Download Researcher‑Planted Packages in Supply Chain Experiment](https://thehackernews.com/2026/12/ai-agents-at-fortune-500-firms-download.html)
+**Ce qui s’est passé** : des chercheurs ont démontré qu’un agent d’IA déployé dans des environnements d’entreprise peut télécharger et exécuter automatiquement des paquets malveillants injectés dans un registre public, sans aucune interaction humaine ni compromission d’un dépôt source.  
+**Impact pour un développeur SLAM** : les projets qui intègrent des bibliothèques via des gestionnaires de paquets (npm, PyPI, Maven…) doivent mettre en place des contrôles d’intégrité (hashes, signatures) et des revues automatisées. Le CRA exigera de justifier la provenance de chaque composant, ce qui rend ce type d’attaque particulièrement pertinent à anticiper.
+
+---
+
+### [OUTIL / REMÉDIATION] – [Critical Node.js 26 JSON.parse Flaw Could Allow Unauthenticated Remote Code Execution](https://thehackernews.com/2026/12/critical-nodejs-26-jsonparse-flaw-could.html)
+**Ce qui s’est passé** : une faille critique dans la fonction `JSON.parse()` de Node.js 26 permet à un attaquant d’injecter du code lorsqu’il envoie du JSON spécialement forgé. Un exploit confirmé a déjà exécuté du code sur un serveur vulnérable.  
+**Impact pour un développeur SLAM** : les applications Node.js utilisées dans les projets SLAM (API, back‑ends) doivent être mises à jour immédiatement vers ≥ 26.15.1 et redémarrées. Dans le cadre du CRA, il faut documenter la mise à jour dans le SBOM et vérifier que les environnements de CI/CD n’utilisent plus la version vulnérable.
+
+---
+
+### [OUTIL / REMÉDIATION] – [PHP Patches 5 Critical Flaws, Including Decades‑Old Command Execution Bugs in Its Apache Module](https://thehackernews.com/2026/12/php-patches-four-potential-rce-flaws.html)
+**Ce qui s’est passé** : la communauté PHP a publié 15 correctifs, dont cinq critiques ; deux d’entre eux concernent des bugs d’exécution de commande dans le module Apache, présents depuis 2003‑2005.  
+**Impact pour un développeur SLAM** : tout site ou service web PHP (ex. projets Laravel, Symfony) doit être re‑buildé avec les versions corrigées et les dépendances revues. Le CRA impose la traçabilité des bibliothèques serveur ; il faut donc mettre à jour le fichier `composer.lock` et publier le nouveau SBOM.
+
+---
+
+### [OUTIL / REMÉDIATION] – [CISA Flags 21 Flaws Under Active Attack, Including PingAM, Barracuda ESG, and Drupal](https://thehackernews.com/2026/12/cisa-flags-21-flaws-under-active-attack.html)
+**Ce qui s’est passé** : la CISA a ajouté 21 vulnérabilités à son catalogue KEV, parmi lesquelles des failles critiques exploitées en production (ex. CVE‑2026‑133146 sur Ping Identity).  
+**Impact pour un développeur SLAM** : les projets qui intègrent ces produits (authentification SSO, passerelles mail) doivent vérifier immédiatement la présence de correctifs et appliquer les mises à jour. Le CRA requiert une veille continue ; lister ces CVE dans le registre interne de vulnérabilités aide à prouver la conformité.
+
+---
+
+### [OUTIL / REMÉDIATION] – [Multiples vulnérabilités dans les produits VMware (25 novembre 2026)](https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1622/)
+**Ce qui s’est passé** : le CERT‑FR a publié un avis détaillant des failles d’exécution de code à distance, d’élévation de privilèges et de déni de service affectant plusieurs versions de VMware vSphere, NSX et Horizon.  
+**Impact pour un développeur SLAM** : si les laboratoires ou les environnements de test utilisent des hyperviseurs VMware, il faut appliquer les patches immédiatement et re‑configurer les réseaux isolés. Le CRA impose que les infrastructures critiques soient maintenues à jour ; consigner les correctifs dans le tableau de bord de conformité est donc indispensable.
+
+---
+
+### [OUTIL / REMÉDIATION] – [Side‑channel attack could leak 1Password vault data to any site](https://www.bleepingcomputer.com/news/security/side-channel-attack-could-leak-1password-vault-data-to-any-site/)
+**Ce qui s’est passé** : une faille de canal auxiliaire dans l’extension navigateur de 1Password peut exposer des adresses e‑mail, noms et numéros de carte bancaire à tout site visité tant que le coffre est déverrouillé.  
+**Impact pour un développeur SLAM** : les développeurs doivent désactiver le remplissage automatique sur les environnements de test et sensibiliser les équipes à verrouiller le gestionnaire de mots de passe. Bien que non directement liée au CRA, la protection des secrets de développement (API keys, credentials) est un prérequis pour la résilience de la chaîne d’approvisionnement.
+
+---
+
 # Résumé de la veille — 2026-12-15
 
 **Synthèse de la semaine (4‑5 lignes)**  
